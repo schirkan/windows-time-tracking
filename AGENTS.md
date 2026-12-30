@@ -8,7 +8,7 @@
 - 30.12.2026: Auswertung gegen das echte Systemlog dieses Rechners verifiziert (95 Events, 48 Sitzungen, Tageslaufzeit plausibel).
 - 30.12.2026: Spec T-002 (Release-Pipeline) erstellt und umgesetzt (`.github/workflows/release.yml`).
 - 30.12.2026: Publish-Profil ins App-csproj verschoben; lokaler Publish liefert genau eine portable EXE (ca. 47 MB, self-contained), Start verifiziert.
-- 30.12.2026: Release-Pipeline mit Tag `v1.0.0` auf GitHub ausgelöst und erfolgreich durchgelaufen (2 Jobs grün, Release mit EXE erstellt).
+- 30.12.2026: Release-Pipeline mit Tag `v1.0.0` ausgelöst — beide Jobs grün, GitHub Release `v1.0.0` mit `WindowsTimeTracking-1.0.0.exe` (46,9 MB) erstellt; heruntergeladene Release-EXE startet verifiziert.
 - Git-Repo eingerichtet: https://github.com/schirkan/windows-time-tracking
 
 ## Git
@@ -27,7 +27,7 @@
 - Output / Artefakte: GitHub Release am Tag mit angehängter
   `WindowsTimeTracking-<Version>.exe`; zusätzlich Workflow-Artefakt
   `windows-time-tracking`. Zwischenschritt `dotnet test` blockiert das Release.
-- Letzter bekannter Lauf: 30.12.2026, Tag `v1.0.0`, Commit 8e2b6d1, Status success
+- Letzter bekannter Lauf: 30.12.2026, Tag `v1.0.0`, Commit `ba78976`, Status success
   (Jobs „Build portable EXE" und „Publish GitHub Release" grün).
 
 ## Workboard
