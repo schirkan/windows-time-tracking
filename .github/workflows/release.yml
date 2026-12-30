@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build portable EXE
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore WindowsTimeTracking.slnx
+
+      - name: Test
+        run: dotnet test WindowsTimeTracking.slnx --configuration Release --nologo --verbosity minimal
+
+      - name: Publish single-file EXE
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          if (-not $version) { throw 'Konnte Version aus dem Tag ableiten.' }
+          Write-Host "Version: $version"
+          dotnet publish src/WindowsTimeTracking.App/WindowsTimeTracking.App.csproj --configuration Release --output publish --nologo -p:Version=$version
+          $exe = Get-ChildItem publish -Filter *.exe | Select-Object -First 1
+          if ($exe) {
+            Rename-Item $exe.FullName "WindowsTimeTracking-$version.exe"
+          }
+
+      - name: Verify single portable EXE
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem publish -File
+          $files | Select-Object Name, @{n='SizeMB';e={[math]::Round($_.Length/1MB,1)}} | Format-Table -AutoSize
+          if ($files.Count -ne 1) { throw "Erwartet: genau eine Datei, gefunden: $($files.Count)" }
+          $exe = $files[0]
+          if ($exe.Extension -ne '.exe') { throw "Erwartet: .exe, gefunden: $($exe.Extension)" }
+          Write-Host "OK: $($exe.Name) ($([math]::Round($exe.Length/1MB,1)) MB)"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-time-tracking
+          path: publish/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-time-tracking
+          path: publish
+
+      - name: Create release and attach EXE
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $exe = Get-ChildItem publish -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw 'Keine EXE im Artefakt gefunden.' }
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG $exe.FullName --clobber --repo $env:GITHUB_REPOSITORY
+          } else {
+            gh release create $env:TAG $exe.FullName --title $env:TAG --generate-notes --repo $env:GITHUB_REPOSITORY
+          }
+          Write-Host "Release $env:TAG aktualisiert."

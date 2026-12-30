@@ -6,6 +6,9 @@
 - 30.12.2026: Spec T-001 erstellt (`specs/T-001-winforms-laufzeit-ermittlung.md`) — Datenquelle, Algorithmus, UI und Grenzen festgelegt.
 - 30.12.2026: WinForms-App implementiert (Core + App + xUnit-Tests), Build ohne Warnungen, 22 Tests grün.
 - 30.12.2026: Auswertung gegen das echte Systemlog dieses Rechners verifiziert (95 Events, 48 Sitzungen, Tageslaufzeit plausibel).
+- 30.12.2026: Spec T-002 (Release-Pipeline) erstellt und umgesetzt (`.github/workflows/release.yml`).
+- 30.12.2026: Publish-Profil ins App-csproj verschoben; lokaler Publish liefert genau eine portable EXE (ca. 47 MB, self-contained), Start verifiziert.
+- 30.12.2026: Release-Pipeline mit Tag `v1.0.0` auf GitHub ausgelöst und erfolgreich durchgelaufen (2 Jobs grün, Release mit EXE erstellt).
 - Git-Repo eingerichtet: https://github.com/schirkan/windows-time-tracking
 
 ## Git
@@ -15,9 +18,21 @@
 - Eingerichtet am: 30.12.2026
 - `.gitignore`-Status: vorhanden
 
+## CI/CD
+- Plattform: GitHub Actions
+- Workflow-Datei(en): `.github/workflows/release.yml`
+- Trigger: ausschließlich Push auf Tags `v*` (Release-Tags). Kein Branch-/PR-Trigger.
+- Was wird gebaut: `WindowsTimeTracking.App` als self-contained Single-File-EXE
+  (win-x64, keine .NET-Laufzeit auf dem Zielrechner nötig).
+- Output / Artefakte: GitHub Release am Tag mit angehängter
+  `WindowsTimeTracking-<Version>.exe`; zusätzlich Workflow-Artefakt
+  `windows-time-tracking`. Zwischenschritt `dotnet test` blockiert das Release.
+- Letzter bekannter Lauf: 30.12.2026, Tag `v1.0.0`, Commit 8e2b6d1, Status success
+  (Jobs „Build portable EXE" und „Publish GitHub Release" grün).
+
 ## Workboard
 - Board-ID: `windows-time-tracking`
-- Spec: `specs/T-001-winforms-laufzeit-ermittlung.md`
+- Specs: `specs/T-001-winforms-laufzeit-ermittlung.md`, `specs/T-002-release-pipeline.md`
 
 | Card | Titel | Status |
 |------|-------|--------|
@@ -31,3 +46,7 @@
 - 6008-Zeitstempel ist der *nächste* Start; die Absturzzeit wird aus dem Meldungstext geparst (`CrashTimeParser`).
 - Core ist ohne UI und ohne WinForms-Abhängigkeit, damit die Rechenlogik testbar bleibt.
 - Logik und UI sind getrennt; die WinForms-Oberfläche bleibt auf DatePicker + Tabelle beschränkt.
+- Projekt bleibt **Windows-only** (bestätigt 30.12.2026): Core und Tests targeten
+  `net10.0-windows`, kein Multi-Targeting.
+- Release-Pipeline läuft nur bei Release-Tags (`v*`); Ausgabe ist eine einzige
+  portable EXE ohne separate .NET-Laufzeit-Abhängigkeit.

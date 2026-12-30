@@ -1,0 +1,9 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- Keine Debug-Symbole im Release: Ausgabe bleibt eine einzelne EXE. -->
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+</Project>

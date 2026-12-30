@@ -62,3 +62,27 @@ Getestet mit .NET 10 (SDK 10.0.x).
   Spalte „Hinweis" gekennzeichnet.
 - **Rechte:** Lesen des Systemprotokolls ist normalerweise erlaubt. Fehlt die
   Berechtigung, startet die Anwendung mit Administratorrechten.
+
+## Release
+
+Die Anwendung wird als **portable Single-File-EXE** veröffentlicht — die
+.NET-Laufzeit muss auf dem Zielrechner nicht installiert sein.
+
+```powershell
+dotnet publish src\WindowsTimeTracking.App\WindowsTimeTracking.App.csproj --configuration Release --output publish
+```
+
+Ergebnis: eine Datei `publish\WindowsTimeTracking.App.exe` (ca. 47 MB).
+
+### GitHub-Actions-Pipeline
+
+`.github/workflows/release.yml` läuft **ausschließlich** bei Push auf Release-Tags
+(`v*`) — z. B. `v1.0.0`. Kein Branch- oder PR-Build.
+
+Ablauf:
+1. Restore, dann `dotnet test` (Release-Konfiguration) —
+   ein fehlschlagender Test stoppt das Release.
+2. Publish als self-contained Single-File-EXE mit der Version aus dem Tag.
+3. Prüfung: der Output muss genau eine `.exe` enthalten.
+4. GitHub Release am Tag wird erstellt bzw. die EXE wird ersetzt;
+   zusätzlich steht die EXE als Workflow-Artefakt bereit.

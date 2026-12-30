@@ -8,6 +8,11 @@ x86/
 *.user
 *.suo
 
+# Publish output
+publish/
+publish-test/
+artifacts/
+
 # Dependencies
 node_modules/
 packages/
