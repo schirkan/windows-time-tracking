@@ -12,6 +12,10 @@
   framework-dependent ca. 0,2 MB und self-contained ca. 47 MB.
 - 30.12.2026: Selbsttest-Modus (`--selftest`) ergänzt; Pipeline startet die gebauten
   EXEs tatsächlich. UI-Test (MainForm headless) ergänzt — 24 Tests grün.
+- 30.12.2026: Release v1.1.0 verifiziert — beide EXEs aus dem Release heruntergeladen
+  und ausgeführt, beide liefern korrekte Daten (Exitcode 0).
+- 30.12.2026: PowerShell-Fallstrick dokumentiert: `"$dir: ..."` ist ungültig,
+  `"${dir}: ..."` nötig — hat den ersten Pipeline-Lauf fehlschlagen lassen.
 - Git-Repo: https://github.com/schirkan/windows-time-tracking
 
 ## Git
@@ -32,8 +36,10 @@
   Workflow-Artefakt `windows-time-tracking`.
 - Verifikation: `dotnet test` (Release) + Output-Prüfung „genau eine Datei je
   Variante" + Selbsttest der gebauten EXEs (`--selftest`).
-- Letzter bekannter Lauf: 30.12.2026, Tag `v1.0.0`, Commit `ba78976`, Status success
-  (Jobs „Build portable EXE" und „Publish GitHub Release" grün).
+- Letzter bekannter Lauf: 30.12.2026, Tag `v1.1.0`, Commit `9805006`, Status success
+  (Jobs „Build portable EXEs" und „Publish GitHub Release" grün, inkl. Selbsttest
+  der gebauten EXEs). Release-Assets: `WindowsTimeTracking-1.1.0.exe` (206 KB) und
+  `WindowsTimeTracking-1.1.0-standalone.exe` (47 MB).
 
 ## Workboard
 - Board-ID: `windows-time-tracking`
