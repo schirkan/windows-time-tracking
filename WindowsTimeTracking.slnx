@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WindowsTimeTracking.Core/WindowsTimeTracking.Core.csproj" />
+    <Project Path="src/WindowsTimeTracking.App/WindowsTimeTracking.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WindowsTimeTracking.Core.Tests/WindowsTimeTracking.Core.Tests.csproj" />
+  </Folder>
+</Solution>
