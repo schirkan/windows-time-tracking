@@ -12,15 +12,49 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <!-- Portable Single-File-EXE: self-contained, ohne .NET-Laufzeit-Abhängigkeit. -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <Authors>schirkan</Authors>
+    <Product>Windows Time Tracking</Product>
+    <AssemblyName>WindowsTimeTracking.App</AssemblyName>
+    <RootNamespace>WindowsTimeTracking.App</RootNamespace>
+  </PropertyGroup>
+
+  <!--
+    Zwei Publish-Varianten, gesteuert über -p:PublishVariant=... :
+
+    - FrameworkDependent (Standard): kleine EXE (ca. 0,2 MB).
+      Benötigt .NET 10 Desktop Runtime auf dem Zielrechner.
+    - SelfContained: eigenständige EXE (ca. 47 MB), keine Laufzeit-Abhängigkeit.
+
+    Trimming (PublishTrimmed) ist bei Windows Forms von Microsoft nicht
+    unterstützt (NETSDK1175) und daher bewusst nicht aktiviert.
+
+    Die Varianten liegen bewusst als MSBuild-Properties im csproj statt als
+    .pubxml-Dateien: der Ablageordner für Publish-Profile hat sich zwischen
+    den .NET-SDKs geändert (PublishProfiles\ vs. Properties\PublishProfiles\).
+  -->
+
   <PropertyGroup>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <DebugType>none</DebugType>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(PublishVariant)' != 'SelfContained'">
+    <SelfContained>false</SelfContained>
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(PublishVariant)' == 'SelfContained'">
+    <SelfContained>true</SelfContained>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WindowsTimeTracking.Core.Tests" />
+  </ItemGroup>
 
 </Project>

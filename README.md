@@ -65,14 +65,37 @@ Getestet mit .NET 10 (SDK 10.0.x).
 
 ## Release
 
-Die Anwendung wird als **portable Single-File-EXE** veröffentlicht — die
-.NET-Laufzeit muss auf dem Zielrechner nicht installiert sein.
+Die Anwendung wird als portable EXE veröffentlicht. Zwei Varianten:
+
+| Variante | Größe | Benötigt .NET 10 Desktop Runtime |
+|----------|-------|----------------------------------|
+| `FrameworkDependent` (Standard) | **ca. 0,2 MB** | ja |
+| `SelfContained` | ca. 47 MB | nein |
 
 ```powershell
-dotnet publish src\WindowsTimeTracking.App\WindowsTimeTracking.App.csproj --configuration Release --output publish
+# klein (Standard)
+dotnet publish src\WindowsTimeTracking.App\WindowsTimeTracking.App.csproj -c Release -o publish\fwk
+
+# eigenständig, ohne Laufzeit-Abhängigkeit
+dotnet publish src\WindowsTimeTracking.App\WindowsTimeTracking.App.csproj -c Release -o publish\sc -p:PublishVariant=SelfContained
 ```
 
-Ergebnis: eine Datei `publish\WindowsTimeTracking.App.exe` (ca. 47 MB).
+### Trimming
+
+**Nicht aktiviert.** Windows Forms wird von Microsoft für Trimming nicht
+unterstützt (`dotnet publish -p:PublishTrimmed=true` bricht mit **NETSDK1175** ab).
+Die Größenreduktion wird stattdessen über die Publish-Variante erreicht.
+
+### Selbsttest
+
+Die Anwendung kann headless geprüft werden — die Pipeline nutzt das, um die
+gebauten EXEs tatsächlich zu starten:
+
+```powershell
+.\publish\fwk\WindowsTimeTracking.App.exe --selftest --out report.txt
+```
+
+Ausgabe: geladene Abschnitte, Gesamtlaufzeit, Exitcode (0 = ok).
 
 ### GitHub-Actions-Pipeline
 
@@ -82,7 +105,9 @@ Ergebnis: eine Datei `publish\WindowsTimeTracking.App.exe` (ca. 47 MB).
 Ablauf:
 1. Restore, dann `dotnet test` (Release-Konfiguration) —
    ein fehlschlagender Test stoppt das Release.
-2. Publish als self-contained Single-File-EXE mit der Version aus dem Tag.
-3. Prüfung: der Output muss genau eine `.exe` enthalten.
-4. GitHub Release am Tag wird erstellt bzw. die EXE wird ersetzt;
-   zusätzlich steht die EXE als Workflow-Artefakt bereit.
+2. Publish beider Varianten (framework-dependent + self-contained),
+   Version aus dem Tag.
+3. Prüfung: jede Variante muss genau eine `.exe` enthalten.
+4. **Selbsttest:** beide EXEs werden gestartet und müssen Daten liefern.
+5. GitHub Release am Tag wird erstellt bzw. die EXEs werden ersetzt;
+   zusätzlich stehen die EXEs als Workflow-Artefakt bereit.

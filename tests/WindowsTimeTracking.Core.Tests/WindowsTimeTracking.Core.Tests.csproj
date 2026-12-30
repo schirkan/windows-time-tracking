@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\WindowsTimeTracking.Core\WindowsTimeTracking.Core.csproj" />
+    <ProjectReference Include="..\..\src\WindowsTimeTracking.App\WindowsTimeTracking.App.csproj" />
   </ItemGroup>
 
 </Project>

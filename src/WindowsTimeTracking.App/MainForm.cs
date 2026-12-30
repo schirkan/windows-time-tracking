@@ -51,6 +51,22 @@ public sealed class MainForm : Form
         Query();
     }
 
+    /// <summary>
+    /// Zugriff auf die Tabelle und den Statustext — nur für Tests.
+    /// </summary>
+    internal DataGridView Grid => _grid;
+
+    internal Label StatusLabel => _statusLabel;
+
+    /// <summary>
+    /// Führt eine Abfrage aus und liefert die Anzahl gefüllter Zeilen zurück.
+    /// </summary>
+    internal int QueryAndCountRows()
+    {
+        Query();
+        return _grid.Rows.Count;
+    }
+
     private void BuildGrid()
     {
         _grid.Columns.Add(new DataGridViewTextBoxColumn
@@ -127,20 +143,7 @@ public sealed class MainForm : Form
 
         try
         {
-            var reader = new EventLogSessionReader();
-
-            // Fenster: 400 Tage vor dem Datum, aber nie vor dem ältesten Logeintrag.
-            var oldest = reader.GetOldestEventTime();
-            var from = date.AddDays(-400);
-            if (oldest is not null && oldest.Value < from)
-            {
-                from = oldest.Value;
-            }
-
-            var to = date.AddDays(1);
-            var events = reader.ReadEvents(from, to);
-            var sessions = SessionBuilder.Build(events, DateTime.Now);
-            var result = UptimeCalculator.ForDate(sessions, date);
+            var result = new UptimeQueryService().Query(date);
 
             _grid.DataSource = result.Segments
                 .Select(s => new Row(s.Start, s.End, s.Duration, s.Note))

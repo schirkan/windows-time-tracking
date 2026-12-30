@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    name: Build portable EXE
+    name: Build portable EXEs
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -27,33 +27,57 @@ jobs:
       - name: Test
         run: dotnet test WindowsTimeTracking.slnx --configuration Release --nologo --verbosity minimal
 
-      - name: Publish single-file EXE
+      - name: Publish framework-dependent EXE
         shell: pwsh
         run: |
           $version = '${{ github.ref_name }}'.TrimStart('v')
           if (-not $version) { throw 'Konnte Version aus dem Tag ableiten.' }
           Write-Host "Version: $version"
-          dotnet publish src/WindowsTimeTracking.App/WindowsTimeTracking.App.csproj --configuration Release --output publish --nologo -p:Version=$version
-          $exe = Get-ChildItem publish -Filter *.exe | Select-Object -First 1
-          if ($exe) {
-            Rename-Item $exe.FullName "WindowsTimeTracking-$version.exe"
-          }
+          dotnet publish src/WindowsTimeTracking.App/WindowsTimeTracking.App.csproj --configuration Release --output publish/framework-dependent -p:PublishVariant=FrameworkDependent -p:Version=$version --nologo
+          $exe = Get-ChildItem publish/framework-dependent -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw 'Keine EXE erzeugt.' }
+          Rename-Item $exe.FullName "WindowsTimeTracking-$version.exe"
 
-      - name: Verify single portable EXE
+      - name: Publish self-contained EXE
         shell: pwsh
         run: |
-          $files = Get-ChildItem publish -File
-          $files | Select-Object Name, @{n='SizeMB';e={[math]::Round($_.Length/1MB,1)}} | Format-Table -AutoSize
-          if ($files.Count -ne 1) { throw "Erwartet: genau eine Datei, gefunden: $($files.Count)" }
-          $exe = $files[0]
-          if ($exe.Extension -ne '.exe') { throw "Erwartet: .exe, gefunden: $($exe.Extension)" }
-          Write-Host "OK: $($exe.Name) ($([math]::Round($exe.Length/1MB,1)) MB)"
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          dotnet publish src/WindowsTimeTracking.App/WindowsTimeTracking.App.csproj --configuration Release --output publish/self-contained -p:PublishVariant=SelfContained -p:Version=$version --nologo
+          $exe = Get-ChildItem publish/self-contained -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw 'Keine EXE erzeugt.' }
+          Rename-Item $exe.FullName "WindowsTimeTracking-$version-standalone.exe"
+
+      - name: Verify output
+        shell: pwsh
+        run: |
+          foreach ($dir in @('publish/framework-dependent', 'publish/self-contained')) {
+            $files = Get-ChildItem $dir -File
+            $files | Select-Object @{n='Dir';e={$dir}}, Name, @{n='SizeMB';e={[math]::Round($_.Length/1MB,2)}} | Format-Table -AutoSize
+            if ($files.Count -ne 1) { throw "$dir: erwartet genau eine Datei, gefunden: $($files.Count)" }
+            if ($files[0].Extension -ne '.exe') { throw "$dir: erwartet .exe, gefunden: $($files[0].Extension)" }
+          }
+
+      - name: Self-test the built EXEs
+        shell: pwsh
+        run: |
+          # Die gebauten EXEs tatsaechlich starten und pruefen, dass sie Daten liefern.
+          # Start-Process -Wait ist Pflicht: bei GUI-Prozessen (WinExe) wartet der
+          # Aufrufoperator '&' nicht und $LASTEXITCODE waere ein veralteter Wert.
+          foreach ($exe in Get-ChildItem publish -Recurse -Filter *.exe) {
+            Write-Host "--- $($exe.Name) ---"
+            $report = Join-Path $env:RUNNER_TEMP "selftest-$($exe.BaseName).txt"
+            $process = Start-Process -FilePath $exe.FullName -ArgumentList '--selftest', '--out', $report -PassThru -Wait -NoNewWindow
+            if (Test-Path $report) { Get-Content $report | Write-Host }
+            if ($process.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen: $($exe.Name) (ExitCode $($process.ExitCode))" }
+            if (-not (Test-Path $report)) { throw "Selbsttest erzeugte keinen Report: $($exe.Name)" }
+            if (-not (Select-String -Path $report -Pattern 'SELBSTTEST OK' -Quiet)) { throw "Selbsttest nicht erfolgreich: $($exe.Name)" }
+          }
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: windows-time-tracking
-          path: publish/*.exe
+          path: publish/*/*.exe
           if-no-files-found: error
 
   release:
@@ -67,18 +91,18 @@ jobs:
           name: windows-time-tracking
           path: publish
 
-      - name: Create release and attach EXE
+      - name: Create release and attach EXEs
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          $exe = Get-ChildItem publish -Filter *.exe | Select-Object -First 1
-          if (-not $exe) { throw 'Keine EXE im Artefakt gefunden.' }
+          $exes = Get-ChildItem publish -Recurse -Filter *.exe
+          if (-not $exes) { throw 'Keine EXE im Artefakt gefunden.' }
           gh release view $env:TAG --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $env:TAG $exe.FullName --clobber --repo $env:GITHUB_REPOSITORY
+            foreach ($exe in $exes) { gh release upload $env:TAG $exe.FullName --clobber --repo $env:GITHUB_REPOSITORY }
           } else {
-            gh release create $env:TAG $exe.FullName --title $env:TAG --generate-notes --repo $env:GITHUB_REPOSITORY
+            gh release create $env:TAG @($exes.FullName) --title $env:TAG --generate-notes --repo $env:GITHUB_REPOSITORY
           }
           Write-Host "Release $env:TAG aktualisiert."
