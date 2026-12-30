@@ -53,8 +53,8 @@ jobs:
           foreach ($dir in @('publish/framework-dependent', 'publish/self-contained')) {
             $files = Get-ChildItem $dir -File
             $files | Select-Object @{n='Dir';e={$dir}}, Name, @{n='SizeMB';e={[math]::Round($_.Length/1MB,2)}} | Format-Table -AutoSize
-            if ($files.Count -ne 1) { throw "$dir: erwartet genau eine Datei, gefunden: $($files.Count)" }
-            if ($files[0].Extension -ne '.exe') { throw "$dir: erwartet .exe, gefunden: $($files[0].Extension)" }
+            if ($files.Count -ne 1) { throw "${dir}: erwartet genau eine Datei, gefunden: $($files.Count)" }
+            if ($files[0].Extension -ne '.exe') { throw "${dir}: erwartet .exe, gefunden: $($files[0].Extension)" }
           }
 
       - name: Self-test the built EXEs
